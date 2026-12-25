@@ -1,5 +1,11 @@
 # Lantern Vale
 
+[![make.fun](https://make.fun/badge/best-open-world-game-20261224-0000.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000)
+![rank](https://make.fun/badge/best-open-world-game-20261224-0000/cadel69/lantern-vale/rank.svg)
+![reward](https://make.fun/badge/best-open-world-game-20261224-0000/cadel69/lantern-vale/reward.svg)
+
+Built for the [make.fun](https://make.fun) open-world game bounty.
+
 A tiny open-world village at dusk, in the rain. Explore nine districts —
 Night Market, Lake Harbour, The Lighthouse, Rice Terraces, Pine Forest,
 Hill Temple, Lantern Falls, Suspension Bridge and Vale Station — on foot
