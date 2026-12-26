@@ -5,10 +5,10 @@
 import { WORLD, TAU, clamp, lerp, dist, rnd, rr, LAKE } from "./config.js";
 import { ground, trees, lanterns, houses, stalls, boats, inLake } from "./world.js";
 import { npcs, villagers } from "./npcs.js";
-import { player, bike, state, fireflies, checkpoints, currentQuest } from "./state.js";
+import { player, bike, state, fireflies, checkpoints, shrines, currentQuest } from "./state.js";
 import {
   drawHouse, drawStall, drawTree, drawLanternPost, drawLighthouse,
-  drawTemple, drawStation, drawBoat, drawPerson, drawBicycle, drawTrain,
+  drawTemple, drawStation, drawBoat, drawPerson, drawBicycle, drawTrain, drawShrineStone,
 } from "./painters.js";
 import { drawHud, drawBigMap, drawTitleScreen, drawHelpScreen } from "./hud.js";
 
@@ -205,11 +205,12 @@ function drawEntitiesYSorted(g, t, inView) {
   for (const s of stalls) if (inView(s.x, s.y)) ents.push([s.y + 28, () => drawStall(g, s)]);
   for (const l of lanterns) if (inView(l.x, l.y)) ents.push([l.y + 6, () => drawLanternPost(g, l, t)]);
   for (const b of boats) if (inView(b.x, b.y)) ents.push([b.y + 20, () => drawBoat(g, b, t)]);
+  for (const sh of shrines) if (inView(sh.x, sh.y)) ents.push([sh.y + 14, () => drawShrineStone(g, sh, t)]);
   if (inView(1040, 1990, 300)) ents.push([2034, () => drawLighthouse(g)]);
   if (inView(2700, 450, 380)) ents.push([528, () => drawTemple(g, t)]);
   if (inView(2740, 1225, 320)) ents.push([1289, () => drawStation(g)]);
   if (state.trainWait <= 0 && inView(state.trainX + 320, 1408, 520)) {
-    ents.push([1445, () => drawTrain(g, state.trainX)]);
+    ents.push([1445, () => drawTrain(g, state.trainX, t)]);
   }
   for (const v of villagers) {
     if (!inView(v.x, v.y)) continue;
@@ -305,6 +306,9 @@ function drawDuskGradeAndGlows(g, t, viewW, viewH, camX, camY, inView) {
   for (const s of stalls) glow(s.x, s.y - 24, 96, 0.13);
   glow(1600, 1280, 330, 0.09);            // plaza heart
   glow(player.x, player.y - 16, 120, 0.20); // the player's own lantern light
+  for (const sh of shrines) {
+    if (!sh.got) glow(sh.x, sh.y - 18, 86, 0.26 + 0.08 * Math.sin(t * 2.6 + sh.x));
+  }
   // Lighthouse rotating beam.
   if (inView(1040, 1900, 900)) {
     const a = t * 0.45;

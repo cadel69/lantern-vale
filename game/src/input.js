@@ -59,7 +59,7 @@ export function interact() {
   if (state.questIndex === 1 && parcelInteraction()) return;
   const neighbour = nearestNpc(player.x, player.y, 96);
   if (neighbour) {
-    say(neighbour.name, nextLine(neighbour));
+    say(neighbour.name, nextLine(neighbour, state.questIndex));
     neighbour.wait = Math.max(neighbour.wait, 3); // face you while talking
     neighbour.dir = player.x > neighbour.x ? 1 : -1;
     return;

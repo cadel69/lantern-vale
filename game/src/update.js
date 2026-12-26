@@ -6,7 +6,7 @@ import { WORLD, TAU, clamp, lerp, dist, rr, DISTRICTS } from "./config.js";
 import { colliders, isWater } from "./world.js";
 import { updateNpcs } from "./npcs.js";
 import {
-  player, bike, state, quests, fireflies, checkpoints, announce, advanceQuest,
+  player, bike, state, quests, fireflies, checkpoints, shrines, announce, advanceQuest,
 } from "./state.js";
 import { keys } from "./input.js";
 import { chime } from "./audio.js";
@@ -133,6 +133,19 @@ function updateCheckpointQuest(dt) {
   }
 }
 
+function updateShrineQuest() {
+  if (state.questIndex !== 4) return;
+  for (const shrine of shrines) {
+    if (!shrine.got && dist(player.x, player.y, shrine.x, shrine.y) < 64) {
+      shrine.got = true;
+      quests[4].done++;
+      chime([659, 988, 1318]);
+      announce(shrine.name + " found  " + quests[4].done + " / 5");
+      if (quests[4].done >= 5) advanceQuest();
+    }
+  }
+}
+
 export function updateGame(dt) {
   updateClockAndWeather(dt);
   updateDistrictBanner();
@@ -142,4 +155,5 @@ export function updateGame(dt) {
   updatePlayerMovement(dt);
   updateFireflyQuest();
   updateCheckpointQuest(dt);
+  updateShrineQuest();
 }

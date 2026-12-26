@@ -42,16 +42,20 @@ then open <http://localhost:8080>. Press **Enter** or click to begin.
 
 - A 3400×2500 world with a following camera, district banners, a minimap
   and a labelled big map that matches the road network.
-- Four chained quests: light five dark lanterns, deliver Mira's parcel to
-  Pip at the station, gather eight fireflies, then ride four bicycle
-  checkpoints against the clock. Free roam afterwards.
+- Five chained quests: light five dark lanterns, deliver Mira's parcel to
+  Pip at the station, gather eight fireflies, ride four bicycle
+  checkpoints against the clock, then hunt five hidden shrine stones
+  tucked behind the falls, in the pines, on the lighthouse shore, among
+  the terraces and below the temple. Free roam afterwards.
 - Ten named neighbours wandering their districts, each with three
-  rotating lines of dialog (E) and a name plate when you are near, plus
+  rotating lines of dialog (E) and a name plate when you are near — and
+  they remember your deeds: finish a quest and its echo joins that
+  neighbour's lines ("The vale glows again because of you"). Plus
   a dozen umbrella-carrying villagers crowding the market, harbour and
   station. Everyone steers around stalls, houses and the fountain —
   nobody walks through solid things.
 - A bicycle you can park anywhere (it stays where you leave it and is
-  marked on the minimap), a train that passes the station, sailboats, a
+  marked on the minimap), a steam train that rolls through the station, sailboats, a
   rotating lighthouse beam, animated waterfall and fountain.
 - Dusk sliding into night, lantern glows, a paper-lantern festival canopy
   over the market plaza, wet-stone sheen and road puddles, fireflies,
@@ -71,7 +75,7 @@ shell; the game is split into ES modules with one job each:
 - `game/src/world.js` — terrain tests, generation of houses, stalls,
   trees, lanterns and colliders, and the static ground pre-render.
 - `game/src/npcs.js` — the ten neighbours, their dialog and wandering.
-- `game/src/state.js` — shared state and the four-quest chain.
+- `game/src/state.js` — shared state and the five-quest chain.
 - `game/src/input.js` — keyboard input and the E/F interactions.
 - `game/src/update.js` — clock, weather, movement, collision, quest
   progress by walking.
@@ -86,7 +90,7 @@ shell; the game is split into ES modules with one job each:
 and `screenshots/` to the output directory and writes `dossier.json`
 with `buildDossier` from `vendor/makefun-game.ts` (the make.fun kit
 library, unchanged). `serve.ts` is the kit's local static server.
-`shots.json` lists the screenshot scenes (`?shot=1|lake|temple|map`
+`shots.json` lists the screenshot scenes (`?shot=1|lake|temple|station|map`
 starts the game at a landmark for capture).
 
 ## How it was built and verified
@@ -109,10 +113,8 @@ Chromium at 1280×800:
 
 ## Known limitations
 
-- NPCs only avoid water, so one can occasionally cross a market stall or
-  the fountain visually.
-- Dialog is one static line per neighbour; quests are linear with no
-  branches, and there is no save or progress persistence.
+- Quests are linear with no branches, and there is no save or progress
+  persistence between loads.
 - Desktop keyboard only — no touch or mouse controls.
 - HUD emoji depend on the system font and may render monochrome on
   machines without a colour emoji font.

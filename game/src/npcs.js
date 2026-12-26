@@ -171,10 +171,25 @@ export function nearestNpc(x, y, maxDist) {
   return best;
 }
 
+// Lantern Echoes: neighbours remember what you have done. Once a quest
+// is complete, its echo joins that neighbour's rotation — the village
+// talks about your deeds back to you.
+const ECHOES = {
+  "Mira the lantern-keeper": [1, "The vale glows again because of you. Five flames, all tended."],
+  "Pip": [2, "That parcel you carried? The train left happy because of it."],
+  "Wren": [3, "I saw you chasing gold sparks through the pines. The fireflies approve."],
+  "Jun": [4, "Checkpoint loop, done and dusted! The ducks are still talking about it."],
+  "Abbot Ren": [5, "Five shrine stones, five quiet places. You walk the Vale properly now."],
+};
+
 // Each conversation moves to the neighbour's next line, so talking twice
 // is worth it and the village feels like it remembers you.
-export function nextLine(npc) {
-  const line = npc.lines[npc.talks % npc.lines.length];
+export function nextLine(npc, questsDone = 0) {
+  const echo = ECHOES[npc.name];
+  const lines = echo && questsDone >= echo[0]
+    ? [...npc.lines, echo[1]]
+    : npc.lines;
+  const line = lines[npc.talks % lines.length];
   npc.talks++;
   return line;
 }

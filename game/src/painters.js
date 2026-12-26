@@ -432,7 +432,45 @@ export function roundedRect(g, x, y, w, h, r) {
   g.closePath();
 }
 
-export function drawTrain(g, trainX) {
+export function drawShrineStone(g, shrine, t) {
+  const { x, y } = shrine;
+  paintShadow(g, x, y + 12, 24, 8);
+  // Weathered standing stone with a carved lantern glyph.
+  g.fillStyle = shrine.got ? "#7d7466" : "#8d8272";
+  g.beginPath();
+  g.moveTo(x - 15, y + 12);
+  g.quadraticCurveTo(x - 17, y - 26, x - 6, y - 38);
+  g.quadraticCurveTo(x + 8, y - 44, x + 14, y - 30);
+  g.quadraticCurveTo(x + 17, y - 6, x + 15, y + 12);
+  g.closePath();
+  g.fill();
+  g.fillStyle = "rgba(255,255,255,0.14)";
+  g.beginPath();
+  g.moveTo(x - 15, y + 12);
+  g.quadraticCurveTo(x - 17, y - 26, x - 6, y - 38);
+  g.quadraticCurveTo(x - 2, y - 10, x - 4, y + 12);
+  g.closePath();
+  g.fill();
+  const pulse = shrine.got ? 0.25 : 0.65 + 0.35 * Math.sin(t * 2.6 + x);
+  g.fillStyle = `rgba(255,205,110,${pulse})`;
+  g.beginPath();
+  g.ellipse(x + 1, y - 18, 6.5, 9, 0, 0, TAU);
+  g.fill();
+  g.strokeStyle = "rgba(90,50,20,0.7)";
+  g.lineWidth = 1.6;
+  g.beginPath();
+  g.ellipse(x + 1, y - 18, 6.5, 9, 0, 0, TAU);
+  g.stroke();
+  // Offering lanterns at the base.
+  for (const dx of [-22, 22]) {
+    g.fillStyle = "#ffb84d";
+    g.beginPath();
+    g.ellipse(x + dx, y + 6, 5, 6.5, 0, 0, TAU);
+    g.fill();
+  }
+}
+
+export function drawTrain(g, trainX, t = 0) {
   const y = 1408;
   const carCols = ["#54607e", "#6e4a63", "#4f6b5e"];
   for (let i = 0; i < 3; i++) {
@@ -449,6 +487,14 @@ export function drawTrain(g, trainX) {
     for (const dx of [30, 150]) {
       g.beginPath(); g.arc(x + dx, y + 8, 13, 0, TAU); g.fill();
     }
+  }
+  // Steam puffs drifting back over the cars.
+  for (let i = 0; i < 9; i++) {
+    const p = ((t * 0.55 + i / 9) % 1);
+    g.fillStyle = `rgba(240,242,248,${0.5 * (1 - p)})`;
+    g.beginPath();
+    g.arc(trainX + 150 - p * 190, y - 82 - p * 44, 8 + p * 20, 0, TAU);
+    g.fill();
   }
   g.fillStyle = "#ffd76a"; // headlamp
   g.beginPath(); g.arc(trainX + 188, y - 30, 9, 0, TAU); g.fill();

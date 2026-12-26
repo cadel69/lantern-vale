@@ -2,7 +2,7 @@
 // box, minimap and big map, off-screen quest arrow, title and help screens.
 
 import { WORLD, TAU, clamp, dist, LAKE, RIVER, ROADS, LANDMARKS } from "./config.js";
-import { player, bike, state, currentQuest } from "./state.js";
+import { player, bike, state, quests, currentQuest } from "./state.js";
 import { roundedRect } from "./painters.js";
 
 export function drawPanel(g, x, y, w, h) {
@@ -39,7 +39,7 @@ function drawQuestPanel(g) {
     g.fillStyle = "#fff3d6";
     g.font = "bold 17px Georgia";
     g.fillText(
-      "Quest " + (state.questIndex + 1) + "/4: " + quest.title
+      "Quest " + (state.questIndex + 1) + "/" + quests.length + ": " + quest.title
       + (quest.total > 1 ? `  (${quest.done}/${quest.total})` : ""),
       36, 102,
     );
