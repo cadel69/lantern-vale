@@ -3,7 +3,7 @@
 
 import { pick, rr, rnd } from "./config.js";
 import { lanterns } from "./world.js";
-import { npcs } from "./npcs.js";
+import { npcs, villagers } from "./npcs.js";
 import { chime } from "./audio.js";
 
 // Screenshot helper: ?shot=1|lake|temple|map starts the game at a landmark.
@@ -93,6 +93,73 @@ export function say(name, line) {
 export function announce(text) {
   state.banner = text;
   state.bannerTimer = 4.5;
+}
+
+// Screenshot staging (?shot=…): each scene is a real moment of play —
+// a different quest mid-progress, neighbours in place, the bicycle in
+// use — so the four screenshots together show the whole game honestly.
+function place(actor, x, y, dir = 1) {
+  actor.x = x;
+  actor.y = y;
+  actor.dir = dir;
+  actor.wait = 999; // hold the pose for the shutter
+}
+
+if (SHOT === "1") {
+  state.clock = 19.35;
+  quests[0].done = 3;
+  let lit = 0;
+  for (const l of lanterns) if (!l.lit && lit++ < 3) l.lit = true;
+  place(player, 1604, 1452, -1);
+  place(bike, 1718, 1548, 1);
+  place(npcs[0], 1564, 1434, -1);        // Mira by the fountain
+  place(npcs[2], 1772, 1412, -1);        // Suki browsing the stalls
+  const crowd = [[1382, 1246], [1466, 1148], [1752, 1152], [1864, 1306],
+    [1846, 1512], [1366, 1448], [1478, 1588], [1768, 1596]];
+  crowd.forEach(([x, y], i) => place(villagers[i === 7 ? 10 : i], x, y, i % 2 ? -1 : 1));
+  say(npcs[0].name, npcs[0].lines[0]);
+  state.dialog.timer = 999;
+} else if (SHOT === "lake") {
+  state.clock = 20.05;
+  state.areaName = "Lake Harbour";
+  state.questIndex = 2;
+  quests[0].done = 5;
+  quests[1].done = 2;
+  quests[2].done = 5;
+  fireflies.forEach((f, i) => { if (f.quest && i < 5) f.got = true; });
+  const sparks = [[1090, 1760], [1180, 1870], [1010, 1905]];
+  sparks.forEach(([x, y], i) => { fireflies[5 + i].x = x; fireflies[5 + i].y = y; });
+  place(player, 1288, 1924, -1);
+  player.onBike = true;
+  player.moving = true;
+  place(bike, player.x, player.y, -1);
+  place(npcs[1], 988, 1638, 1);          // Old Bram on the dock
+  place(villagers[5], 1136, 1568, 1);
+  place(villagers[6], 1248, 1622, -1);
+  say(npcs[1].name, npcs[1].lines[0]);
+  state.dialog.timer = 999;
+} else if (SHOT === "temple") {
+  state.clock = 19.7;
+  state.areaName = "Hill Temple";
+  state.questIndex = 2;
+  quests[0].done = 5;
+  quests[1].done = 2;
+  quests[2].done = 5;
+  fireflies.forEach((f, i) => { if (f.quest && i < 5) f.got = true; });
+  const templeSparks = [[2520, 760], [2790, 716], [2880, 640]];
+  templeSparks.forEach(([x, y], i) => { fireflies[5 + i].x = x; fireflies[5 + i].y = y; });
+  place(player, 2658, 696, 1);
+  place(bike, 2548, 606, 1);             // parked by the temple road
+  place(npcs[4], 2704, 592, -1);         // Abbot Ren below the temple
+  place(villagers[11], 2836, 648, -1);
+  say(npcs[4].name, npcs[4].lines[0]);
+  state.dialog.timer = 999;
+} else if (SHOT === "map") {
+  state.clock = 19.5;
+  state.questIndex = 1;
+  quests[0].done = 5;
+  quests[1].done = 1;
+  place(player, 1600, 1470, 1);
 }
 
 export function advanceQuest() {

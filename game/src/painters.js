@@ -47,6 +47,15 @@ export function drawHouse(g, h, t) {
   g.fillRect(x + w * 0.36 - 17, y + hh * 0.02, 17, 21);
   g.fillStyle = "#5a4030";
   g.fillRect(x - 11, y + hh * 0.08, 22, hh * 0.36);
+  // Flower boxes under the windows, warm against the dusk.
+  for (const dx of [-w * 0.36, w * 0.36 - 17]) {
+    g.fillStyle = "#6e4a35";
+    g.fillRect(x + dx - 2, y + hh * 0.02 + 21, 21, 6);
+    for (let i = 0; i < 4; i++) {
+      g.fillStyle = ["#e88ca0", "#ffd76a", "#c94f4f", "#f2c4d2"][i];
+      g.beginPath(); g.arc(x + dx + 3 + i * 5, y + hh * 0.02 + 20, 3, 0, TAU); g.fill();
+    }
+  }
   if (h.chim) {
     g.fillStyle = "#7d7466";
     g.fillRect(x + w * 0.22, y - hh * 0.86, 16, 26);
@@ -88,6 +97,18 @@ export function drawStall(g, s) {
   g.fillStyle = "#5a4632";
   g.fillRect(s.x - 50, s.y - 14, 5, 44);
   g.fillRect(s.x + 45, s.y - 14, 5, 44);
+  // Hanging paper lanterns and a painted sign board on every stall.
+  for (const dx of [-38, 0, 38]) {
+    g.strokeStyle = "rgba(40,30,40,0.8)";
+    g.lineWidth = 2;
+    g.beginPath(); g.moveTo(s.x + dx, s.y - 12); g.lineTo(s.x + dx, s.y - 2); g.stroke();
+    g.fillStyle = dx === 0 ? "#ffd76a" : "#ffb84d";
+    g.beginPath(); g.ellipse(s.x + dx, s.y + 5, 6.5, 8, 0, 0, TAU); g.fill();
+  }
+  g.fillStyle = "#f2e6cf";
+  g.fillRect(s.x - 17, s.y + 20, 34, 11);
+  g.fillStyle = s.c;
+  g.fillRect(s.x - 13, s.y + 24, 26, 3);
 }
 
 export function drawTree(g, tr, t) {
@@ -180,9 +201,38 @@ export function drawLighthouse(g) {
   g.fill();
 }
 
-export function drawTemple(g) {
+export function drawTemple(g, t = 0) {
   const x = 2700, y = 450;
   paintShadow(g, x, y + 78, 130, 34);
+  // Stone steps, a vermilion gate and two stone lanterns on the approach.
+  g.fillStyle = "#9a8f7c";
+  for (let i = 0; i < 4; i++) g.fillRect(x - 52 + i * 6, y + 78 + i * 13, 104 - i * 12, 11);
+  for (const dx of [-118, 118]) {
+    g.fillStyle = "#7d7466";
+    g.fillRect(x + dx - 7, y + 52, 14, 44);
+    g.fillStyle = "#ffb84d";
+    g.fillRect(x + dx - 9, y + 34, 18, 20);
+    g.fillStyle = "#5b5348";
+    g.beginPath();
+    g.moveTo(x + dx - 16, y + 34); g.lineTo(x + dx, y + 18); g.lineTo(x + dx + 16, y + 34);
+    g.closePath(); g.fill();
+  }
+  g.fillStyle = "#b03a30";
+  g.fillRect(x - 92, y + 118, 13, 96);
+  g.fillRect(x + 79, y + 118, 13, 96);
+  g.fillRect(x - 112, y + 104, 224, 15);
+  g.fillRect(x - 96, y + 140, 192, 11);
+  // Prayer banners swaying from the gate beam.
+  for (let i = 0; i < 5; i++) {
+    const bx = x - 72 + i * 36;
+    const sway = Math.sin(t * 2 + i * 1.3) * 4;
+    g.fillStyle = ["#ffd76a", "#e88ca0", "#9ad1ff", "#b8e6a0", "#ffb84d"][i];
+    g.beginPath();
+    g.moveTo(bx, y + 151);
+    g.lineTo(bx + 16, y + 151);
+    g.lineTo(bx + 8 + sway, y + 182);
+    g.closePath(); g.fill();
+  }
   g.fillStyle = "#d9c9a8";
   g.fillRect(x - 88, y - 8, 176, 86);
   g.fillStyle = "#e2d2b0";
@@ -268,9 +318,20 @@ export function drawBoat(g, b, t) {
   g.fill();
 }
 
-export function drawPerson(g, x, y, c, dir, phase, moving, isPlayer) {
+export function drawPerson(g, x, y, c, dir, phase, moving, isPlayer, umbrella = false) {
   const bob = moving ? Math.abs(Math.sin(phase)) * 3.4 : Math.sin(phase * 0.4) * 0.8;
   paintShadow(g, x, y + 16, 17, 7);
+  // Swinging arms under the cloak line, opposite the step.
+  const swing = moving ? Math.sin(phase) * 6 : 0;
+  g.strokeStyle = c;
+  g.lineWidth = 6;
+  g.lineCap = "round";
+  g.beginPath();
+  g.moveTo(x - 10, y - 8 - bob);
+  g.lineTo(x - 15, y + 4 - bob + swing);
+  g.moveTo(x + 10, y - 8 - bob);
+  g.lineTo(x + 15, y + 4 - bob - swing);
+  g.stroke();
   g.fillStyle = c; // cloak / coat
   g.beginPath();
   g.moveTo(x - 13, y + 16 - bob * 0.3);
@@ -299,6 +360,29 @@ export function drawPerson(g, x, y, c, dir, phase, moving, isPlayer) {
   g.fillStyle = "#2c2434"; // eyes
   g.fillRect(x + dir * 3 - 4, y - 27 - bob, 3, 3);
   g.fillRect(x + dir * 3 + 3, y - 27 - bob, 3, 3);
+  if (umbrella) {
+    // A rain umbrella in the coat's colour, tilted against the drizzle:
+    // the detail that makes a wet market crowd read at a glance.
+    const ux = x + dir * 4, uy = y - 44 - bob;
+    g.strokeStyle = "#3a3040";
+    g.lineWidth = 3;
+    g.beginPath(); g.moveTo(x + dir * 8, y - 6 - bob); g.lineTo(ux, uy + 4); g.stroke();
+    g.fillStyle = c;
+    g.beginPath();
+    g.moveTo(ux - 30, uy + 8);
+    g.quadraticCurveTo(ux, uy - 22, ux + 30, uy + 8);
+    g.quadraticCurveTo(ux + 15, uy + 1, ux, uy + 8);
+    g.quadraticCurveTo(ux - 15, uy + 1, ux - 30, uy + 8);
+    g.closePath();
+    g.fill();
+    g.fillStyle = "rgba(255,255,255,0.22)";
+    g.beginPath();
+    g.moveTo(ux - 30, uy + 8);
+    g.quadraticCurveTo(ux, uy - 22, ux + 6, uy - 12);
+    g.quadraticCurveTo(ux - 12, uy - 2, ux - 30, uy + 8);
+    g.closePath();
+    g.fill();
+  }
 }
 
 export function drawBicycle(g, x, y, dir, t, moving) {

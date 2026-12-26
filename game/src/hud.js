@@ -1,7 +1,7 @@
 // Lantern Vale — heads-up display: quest panel, district banner, dialog
 // box, minimap and big map, off-screen quest arrow, title and help screens.
 
-import { WORLD, TAU, clamp, LAKE, RIVER, ROADS, LANDMARKS } from "./config.js";
+import { WORLD, TAU, clamp, dist, LAKE, RIVER, ROADS, LANDMARKS } from "./config.js";
 import { player, bike, state, currentQuest } from "./state.js";
 import { roundedRect } from "./painters.js";
 
@@ -16,7 +16,7 @@ export function drawPanel(g, x, y, w, h) {
 
 function drawQuestPanel(g) {
   const quest = currentQuest();
-  drawPanel(g, 18, 18, 352, quest ? 118 : 84);
+  drawPanel(g, 18, 18, 368, quest ? 132 : 84);
   g.textAlign = "left";
   g.fillStyle = "#ffd76a";
   g.font = "bold 21px Georgia";
@@ -29,32 +29,69 @@ function drawQuestPanel(g) {
   const weatherText = state.raining ? "🌧 rain" : "☾ clear";
   const travelText = player.onBike ? "🚲 riding" : "🚶 on foot";
   g.fillText(`${clockText}  ${weatherText}  ${travelText}`, 36, 76);
+  // Current district, always readable even after the banner fades.
+  g.textAlign = "right";
+  g.fillStyle = "#ffb84d";
+  g.font = "bold 15px Georgia";
+  g.fillText(state.areaName, 368, 50);
+  g.textAlign = "left";
   if (quest) {
     g.fillStyle = "#fff3d6";
     g.font = "bold 17px Georgia";
     g.fillText(
-      "Quest: " + quest.title + (quest.total > 1 ? `  (${quest.done}/${quest.total})` : ""),
+      "Quest " + (state.questIndex + 1) + "/4: " + quest.title
+      + (quest.total > 1 ? `  (${quest.done}/${quest.total})` : ""),
       36, 102,
     );
+    // Progress pips: filled gold for done, hollow for what remains.
+    for (let i = 0; i < quest.total; i++) {
+      g.beginPath();
+      g.arc(44 + i * 22, 118, 6.5, 0, TAU);
+      if (i < quest.done) {
+        g.fillStyle = "#ffd76a";
+        g.fill();
+      } else {
+        g.strokeStyle = "rgba(255,215,106,0.7)";
+        g.lineWidth = 2;
+        g.stroke();
+      }
+    }
+    const target = quest.target();
+    if (target) {
+      const paces = Math.max(1, Math.round(dist(player.x, player.y, target[0], target[1]) / 10));
+      g.fillStyle = "rgba(255,215,106,0.92)";
+      g.font = "bold 14.5px Georgia";
+      g.fillText("◆ " + paces + " paces", 44 + quest.total * 22 + 8, 123);
+    }
     g.fillStyle = "rgba(232,226,242,0.85)";
     g.font = "14.5px Georgia";
     const hint = state.questIndex === 3
       ? quest.hint + "  ·  " + quest.timer.toFixed(1) + "s"
       : quest.hint;
-    g.fillText(hint, 36, 124);
+    g.fillText(hint, 36, 142);
   }
 }
 
 function drawBanners(g, viewW, viewH) {
-  if (state.areaTimer > 0) {
+  if (state.areaTimer > 0 && !state.showMap) {
     g.globalAlpha = clamp(state.areaTimer, 0, 1);
     g.textAlign = "center";
+    g.font = "bold 36px Georgia";
+    const w = g.measureText(state.areaName).width + 64;
+    // A dark pill behind the district name, so it reads over bright stalls.
+    g.fillStyle = "rgba(24,20,48,0.58)";
+    roundedRect(g, viewW / 2 - w / 2, 34, w, 56, 28);
+    g.fill();
+    g.strokeStyle = "rgba(255,196,110,0.5)";
+    g.lineWidth = 1.6;
+    g.stroke();
+    g.fillStyle = "#ffb84d";
+    g.font = "20px Georgia";
+    g.fillText("🏮", viewW / 2 - w / 2 + 26, 71);
+    g.fillText("🏮", viewW / 2 + w / 2 - 26, 71);
     g.fillStyle = "#fff3d6";
-    g.font = "bold 40px Georgia";
-    g.shadowColor = "rgba(0,0,0,0.6)";
-    g.shadowBlur = 12;
-    g.fillText(state.areaName, viewW / 2, 86);
-    g.shadowBlur = 0;
+    g.font = "bold 36px Georgia";
+    g.fillText(state.areaName, viewW / 2, 74);
     g.globalAlpha = 1;
   }
   if (state.bannerTimer > 0) {
@@ -80,7 +117,15 @@ function drawDialogOrControls(g, viewW, viewH) {
     g.fillText(state.dialog.name, (viewW - w) / 2 + 22, viewH - 76);
     g.fillStyle = "#f2ecdc";
     g.font = "17px Georgia";
-    g.fillText(state.dialog.line, (viewW - w) / 2 + 22, viewH - 46);
+    // Wrap long lines onto a second row instead of running off the panel.
+    const words = state.dialog.line.split(" ");
+    const rows = [""];
+    for (const word of words) {
+      const trial = rows[rows.length - 1] ? rows[rows.length - 1] + " " + word : word;
+      if (g.measureText(trial).width > w - 44 && rows.length < 2) rows.push(word);
+      else rows[rows.length - 1] = trial;
+    }
+    rows.forEach((row, i) => g.fillText(row, (viewW - w) / 2 + 22, viewH - 48 + i * 22));
   } else {
     g.textAlign = "center";
     g.fillStyle = "rgba(240,235,220,0.75)";
@@ -101,7 +146,7 @@ function drawOffscreenQuestArrow(g, viewW, viewH, camX, camY) {
   if (sx >= 40 && sx <= viewW - 40 && sy >= 40 && sy <= viewH - 40) return;
   const angle = Math.atan2(sy - viewH / 2, sx - viewW / 2);
   const ex = clamp(sx, 54, viewW - 54);
-  const ey = clamp(sy, 54, viewH - 54);
+  const ey = clamp(sy, 54, viewH - (state.dialog ? 138 : 54));
   g.save();
   g.translate(ex, ey);
   g.rotate(angle);
@@ -129,9 +174,11 @@ export function drawMinimap(g, t, x, y, w, h, big) {
   const sx = w / WORLD.w, sy = h / WORLD.h;
   const X = (wx) => x + wx * sx;
   const Y = (wy) => y + wy * sy;
-  g.fillStyle = "#33513e";
+  g.save();
   roundedRect(g, x, y, w, h, 10);
-  g.fill();
+  g.clip();
+  g.fillStyle = "#33513e";
+  g.fillRect(x, y, w, h);
   // District tints that match the world: forest, terraces, temple hill.
   g.fillStyle = "rgba(24,46,36,0.8)";
   g.beginPath(); g.ellipse(X(620), Y(500), 560 * sx, 450 * sy, 0, 0, TAU); g.fill();
@@ -141,6 +188,46 @@ export function drawMinimap(g, t, x, y, w, h, big) {
   g.beginPath(); g.ellipse(X(2500), Y(1920), 300 * sx, 215 * sy, 0, 0, TAU); g.fill();
   g.fillStyle = "rgba(110,128,86,0.8)";
   g.beginPath(); g.ellipse(X(2700), Y(450), 400 * sx, 320 * sy, 0, 0, TAU); g.fill();
+  if (big) {
+    // Terrace rings, pine-forest dots and the mountain rim, so the big
+    // map matches the world the player actually crosses.
+    for (let i = 6; i > 0; i--) {
+      g.strokeStyle = i % 2 ? "rgba(46,74,44,0.75)" : "rgba(190,225,215,0.55)";
+      g.lineWidth = 3.4;
+      g.beginPath(); g.ellipse(X(2500), Y(1920), i * 64 * sx, i * 46 * sy, 0, 0, TAU); g.stroke();
+    }
+    g.fillStyle = "rgba(20,42,30,0.9)";
+    for (let i = 0; i < 130; i++) {
+      const a = (i * 2.39996) % TAU;              // golden-angle scatter
+      const rad = 90 + ((i * 173) % 430);
+      const fx = 620 + Math.cos(a) * rad;
+      const fy = 500 + Math.sin(a) * rad * 0.78;
+      g.beginPath();
+      g.moveTo(X(fx) - 5, Y(fy) + 5);
+      g.lineTo(X(fx), Y(fy) - 8);
+      g.lineTo(X(fx) + 5, Y(fy) + 5);
+      g.closePath(); g.fill();
+    }
+    g.fillStyle = "#3c3a5e";
+    for (let i = 0; i < 15; i++) {
+      const mx = x + (i / 14) * w;
+      g.beginPath();
+      g.moveTo(mx - w * 0.045, y + h * 0.055);
+      g.lineTo(mx, y + 2);
+      g.lineTo(mx + w * 0.045, y + h * 0.055);
+      g.closePath(); g.fill();
+    }
+    // Compass rose in the corner.
+    g.fillStyle = "#ffd76a";
+    g.font = "bold 19px Georgia";
+    g.textAlign = "center";
+    g.fillText("N", x + w - 24, y + 30);
+    g.beginPath();
+    g.moveTo(x + w - 24, y + 36);
+    g.lineTo(x + w - 31, y + 56);
+    g.lineTo(x + w - 17, y + 56);
+    g.closePath(); g.fill();
+  }
   // Lake, river, then the road network.
   g.fillStyle = "#35607e";
   g.beginPath(); g.ellipse(X(LAKE.x), Y(LAKE.y), LAKE.rx * sx, LAKE.ry * sy, 0, 0, TAU); g.fill();
@@ -165,10 +252,14 @@ export function drawMinimap(g, t, x, y, w, h, big) {
     g.arc(X(lm.x), Y(lm.y), big ? 5.5 : 3.2, 0, TAU);
     g.fill();
     if (big) {
-      g.fillStyle = "#fff3d6";
       g.font = "600 17px Georgia";
+      const lw = g.measureText(lm.name).width;
+      g.fillStyle = "rgba(18,24,20,0.55)";
+      roundedRect(g, X(lm.x) + 7, Y(lm.y) - 11, lw + 12, 23, 8);
+      g.fill();
+      g.fillStyle = "#fff3d6";
       g.textAlign = "left";
-      g.fillText(lm.name, X(lm.x) + 10, Y(lm.y) + 6);
+      g.fillText(lm.name, X(lm.x) + 13, Y(lm.y) + 6);
     }
   }
   if (!player.onBike) {
@@ -199,13 +290,14 @@ export function drawMinimap(g, t, x, y, w, h, big) {
     g.textAlign = "left";
     g.fillText("M — map", x + 4, y + h - 6);
   }
+  g.restore();
 }
 
 export function drawBigMap(g, t, viewW, viewH) {
   g.fillStyle = "rgba(12,10,34,0.66)";
   g.fillRect(0, 0, viewW, viewH);
-  const w = Math.min(viewW * 0.82, 1180);
-  const h = (w * WORLD.h) / WORLD.w;
+  const h = Math.min(viewH * 0.78, 760);
+  const w = (h * WORLD.w) / WORLD.h;
   g.textAlign = "center";
   g.fillStyle = "#ffd76a";
   g.font = "bold 34px Georgia";

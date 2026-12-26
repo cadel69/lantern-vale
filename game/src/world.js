@@ -267,6 +267,62 @@ function paintRoadsAndPlaza(g) {
   g.beginPath(); g.ellipse(1600, 1330, 58, 46, 0, 0, TAU); g.fill();
   g.fillStyle = "#4d7d96";
   g.beginPath(); g.ellipse(1600, 1330, 46, 36, 0, 0, TAU); g.fill();
+  // Coloured mosaic ring in the plaza stone, and a wet sheen over it all
+  // so the market floor mirrors the lanterns after rain.
+  const mosaic = ["#c94f4f", "#e08a3c", "#d4b13c", "#4f9d69", "#3f7d8c", "#7d5ba6"];
+  for (let i = 0; i < 48; i++) {
+    const a = (i / 48) * TAU;
+    g.fillStyle = mosaic[i % mosaic.length];
+    g.globalAlpha = 0.5;
+    g.beginPath();
+    g.ellipse(1600 + Math.cos(a) * 262, 1330 + Math.sin(a) * 210, 15, 10, a, 0, TAU);
+    g.fill();
+  }
+  g.globalAlpha = 1;
+  const sheen = g.createRadialGradient(1600, 1290, 40, 1600, 1330, 330);
+  sheen.addColorStop(0, "rgba(255,205,140,0.20)");
+  sheen.addColorStop(1, "rgba(255,205,140,0)");
+  g.fillStyle = sheen;
+  g.beginPath(); g.ellipse(1600, 1330, 320, 258, 0, 0, TAU); g.fill();
+  // Puddles on the roads catching the dusk.
+  for (let i = 0; i < 90; i++) {
+    const road = pick(ROADS);
+    const seg = Math.floor(rnd() * (road.length - 1));
+    const t = rnd();
+    const x = road[seg][0] + (road[seg + 1][0] - road[seg][0]) * t + rr(-14, 14);
+    const y = road[seg][1] + (road[seg + 1][1] - road[seg][1]) * t + rr(-10, 10);
+    g.fillStyle = "rgba(170,205,235,0.28)";
+    g.beginPath(); g.ellipse(x, y, rr(16, 42), rr(6, 13), rnd() * 0.6, 0, TAU); g.fill();
+    g.fillStyle = "rgba(255,205,140,0.20)";
+    g.beginPath(); g.ellipse(x - 6, y - 2, rr(7, 18), 3.5, 0, 0, TAU); g.fill();
+  }
+  // Stone-slab approach climbing to the temple gate.
+  for (let i = 0; i < 9; i++) {
+    const x = 2700 + Math.sin(i * 1.7) * 16;
+    const y = 700 - i * 17;
+    g.fillStyle = i % 2 ? "#8d8272" : "#9a8f7c";
+    g.beginPath(); g.ellipse(x, y, 34, 12, 0, 0, TAU); g.fill();
+  }
+  // Harbour crates and barrels waiting by the dock.
+  for (const [x, y] of [[1150, 1588], [1196, 1618], [1164, 1652], [908, 1706], [948, 1732]]) {
+    g.fillStyle = "#8a6844";
+    g.fillRect(x - 20, y - 16, 40, 32);
+    g.strokeStyle = "rgba(50,36,22,0.75)";
+    g.lineWidth = 3;
+    g.strokeRect(x - 20, y - 16, 40, 32);
+    g.beginPath();
+    g.moveTo(x - 20, y - 16); g.lineTo(x + 20, y + 16);
+    g.moveTo(x + 20, y - 16); g.lineTo(x - 20, y + 16);
+    g.stroke();
+  }
+  for (const [x, y] of [[1228, 1580], [880, 1748]]) {
+    g.fillStyle = "#7a5c3e";
+    g.beginPath(); g.ellipse(x, y, 17, 20, 0, 0, TAU); g.fill();
+    g.strokeStyle = "rgba(50,36,22,0.8)";
+    g.lineWidth = 3;
+    g.beginPath(); g.ellipse(x, y, 17, 20, 0, 0, TAU); g.stroke();
+    g.beginPath(); g.ellipse(x, y, 17, 7, 0, 0, TAU); g.stroke();
+  }
 }
 
 function paintStructures(g) {

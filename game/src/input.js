@@ -3,7 +3,7 @@
 
 import { dist } from "./config.js";
 import { lanterns } from "./world.js";
-import { npcs, nearestNpc } from "./npcs.js";
+import { npcs, nearestNpc, nextLine } from "./npcs.js";
 import { player, bike, state, quests, say, announce, advanceQuest } from "./state.js";
 import { chime } from "./audio.js";
 
@@ -59,7 +59,9 @@ export function interact() {
   if (state.questIndex === 1 && parcelInteraction()) return;
   const neighbour = nearestNpc(player.x, player.y, 96);
   if (neighbour) {
-    say(neighbour.name, neighbour.line);
+    say(neighbour.name, nextLine(neighbour));
+    neighbour.wait = Math.max(neighbour.wait, 3); // face you while talking
+    neighbour.dir = player.x > neighbour.x ? 1 : -1;
     return;
   }
   if (dist(player.x, player.y, bike.x, bike.y) < 86 && !player.onBike) toggleBike();

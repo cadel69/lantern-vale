@@ -4,7 +4,7 @@
 
 import { WORLD, TAU, clamp, lerp, dist, rnd, rr, LAKE } from "./config.js";
 import { ground, trees, lanterns, houses, stalls, boats, inLake } from "./world.js";
-import { npcs } from "./npcs.js";
+import { npcs, villagers } from "./npcs.js";
 import { player, bike, state, fireflies, checkpoints, currentQuest } from "./state.js";
 import {
   drawHouse, drawStall, drawTree, drawLanternPost, drawLighthouse,
@@ -20,6 +20,19 @@ function darknessAt(clock) {
 }
 
 const rainDrops = Array.from({ length: 170 }, () => ({ x: rnd(), y: rnd(), s: rr(0.7, 1.3) }));
+
+// Cached warm-glow sprite shared by every lantern, stall and firefly.
+const glowSprite = document.createElement("canvas");
+glowSprite.width = glowSprite.height = 128;
+{
+  const gg = glowSprite.getContext("2d");
+  const gr = gg.createRadialGradient(64, 64, 2, 64, 64, 64);
+  gr.addColorStop(0, "rgba(255,186,92,1)");
+  gr.addColorStop(0.4, "rgba(255,170,80,0.45)");
+  gr.addColorStop(1, "rgba(255,150,60,0)");
+  gg.fillStyle = gr;
+  gg.fillRect(0, 0, 128, 128);
+}
 
 function cameraPosition(t, viewW, viewH) {
   let camX, camY;
@@ -128,6 +141,42 @@ function drawMarketStringLights(g, t) {
       g.fill();
     }
   }
+  // Radial spokes from the fountain mast, hung with paper lanterns:
+  // the festival canopy that sells the Night Market from any angle.
+  for (let i = 0; i < 8; i++) {
+    const [ax, ay] = ring[i];
+    g.strokeStyle = "rgba(40,30,40,0.75)";
+    g.lineWidth = 2.2;
+    g.beginPath();
+    g.moveTo(1600, 1246);
+    g.quadraticCurveTo((1600 + ax) / 2, (1246 + ay - 58) / 2 + 26, ax, ay - 58);
+    g.stroke();
+    for (let k = 1; k < 5; k++) {
+      const u = k / 5;
+      const x = lerp(lerp(1600, (1600 + ax) / 2, u), lerp((1600 + ax) / 2, ax, u), u);
+      const y = lerp(lerp(1246, (1246 + ay - 58) / 2 + 26, u),
+        lerp((1246 + ay - 58) / 2 + 26, ay - 58, u), u);
+      const sway = Math.sin(t * 1.8 + i * 2 + k) * 3;
+      g.fillStyle = bulbCols[(i + k * 2) % 5];
+      g.beginPath();
+      g.ellipse(x + sway, y + 13, 8.5, 11, 0, 0, TAU);
+      g.fill();
+      g.strokeStyle = "rgba(90,50,20,0.55)";
+      g.lineWidth = 1.4;
+      g.beginPath();
+      g.ellipse(x + sway, y + 13, 8.5, 11, 0, 0, TAU);
+      g.stroke();
+    }
+  }
+  // The mast itself, crowned with the biggest lantern in the Vale.
+  g.strokeStyle = "#3a3040";
+  g.lineWidth = 6;
+  g.beginPath(); g.moveTo(1600, 1330); g.lineTo(1600, 1246); g.stroke();
+  g.fillStyle = "#ffb84d";
+  g.beginPath(); g.ellipse(1600, 1228, 17, 22, 0, 0, TAU); g.fill();
+  g.strokeStyle = "rgba(90,50,20,0.8)";
+  g.lineWidth = 2.4;
+  g.beginPath(); g.ellipse(1600, 1228, 17, 22, 0, 0, TAU); g.stroke();
 }
 
 function drawCheckpointRing(g, t) {
@@ -157,20 +206,33 @@ function drawEntitiesYSorted(g, t, inView) {
   for (const l of lanterns) if (inView(l.x, l.y)) ents.push([l.y + 6, () => drawLanternPost(g, l, t)]);
   for (const b of boats) if (inView(b.x, b.y)) ents.push([b.y + 20, () => drawBoat(g, b, t)]);
   if (inView(1040, 1990, 300)) ents.push([2034, () => drawLighthouse(g)]);
-  if (inView(2700, 450, 320)) ents.push([528, () => drawTemple(g)]);
+  if (inView(2700, 450, 380)) ents.push([528, () => drawTemple(g, t)]);
   if (inView(2740, 1225, 320)) ents.push([1289, () => drawStation(g)]);
   if (state.trainWait <= 0 && inView(state.trainX + 320, 1408, 520)) {
     ents.push([1445, () => drawTrain(g, state.trainX)]);
+  }
+  for (const v of villagers) {
+    if (!inView(v.x, v.y)) continue;
+    ents.push([v.y + 16, () => drawPerson(
+      g, v.x, v.y, v.c, v.dir, v.phase, v.wait <= 0, false,
+      v.umbrella && state.rainAmt > 0.25,
+    )]);
   }
   for (const n of npcs) {
     if (!inView(n.x, n.y)) continue;
     ents.push([n.y + 16, () => {
       drawPerson(g, n.x, n.y, n.c, n.dir, n.phase, n.wait <= 0, false);
-      if (dist(player.x, player.y, n.x, n.y) < 150) {
-        g.fillStyle = "rgba(255,250,235,0.92)";
+      if (dist(player.x, player.y, n.x, n.y) < 210) {
+        // Name plate with a dark backing so labels never melt into stalls.
         g.font = "600 15px Georgia";
+        const w = g.measureText(n.name).width + 18;
+        g.fillStyle = "rgba(24,20,48,0.66)";
+        g.beginPath();
+        g.roundRect(n.x - w / 2, n.y - 72, w, 22, 11);
+        g.fill();
+        g.fillStyle = "rgba(255,243,214,0.96)";
         g.textAlign = "center";
-        g.fillText(n.name, n.x, n.y - 52);
+        g.fillText(n.name, n.x, n.y - 57);
       }
     }]);
   }
@@ -178,6 +240,12 @@ function drawEntitiesYSorted(g, t, inView) {
     ents.push([bike.y + 16, () => drawBicycle(g, bike.x, bike.y, bike.dir, t, false)]);
   }
   ents.push([player.y + 18, () => {
+    // A soft gold ring under the player: you are always findable.
+    g.strokeStyle = "rgba(255,215,106,0.85)";
+    g.lineWidth = 3;
+    g.beginPath();
+    g.ellipse(player.x, player.y + 17, 24 + Math.sin(t * 3.2) * 2, 10, 0, 0, TAU);
+    g.stroke();
     if (player.onBike) {
       drawBicycle(g, player.x, player.y + 4, player.dir, t, player.moving);
       drawPerson(g, player.x - player.dir * 2, player.y - 22, "#2e7d8c",
@@ -225,19 +293,17 @@ function drawDuskGradeAndGlows(g, t, viewW, viewH, camX, camY, inView) {
   g.globalCompositeOperation = "lighter";
   const glow = (x, y, r, a) => {
     if (!inView(x, y, r)) return;
-    const gr = g.createRadialGradient(x, y, 2, x, y, r);
-    gr.addColorStop(0, `rgba(255,186,92,${a})`);
-    gr.addColorStop(1, "rgba(255,150,60,0)");
-    g.fillStyle = gr;
-    g.beginPath();
-    g.arc(x, y, r, 0, TAU);
-    g.fill();
+    // One cached radial sprite, tinted by alpha: dozens of lantern
+    // glows a frame without allocating a gradient for each.
+    g.globalAlpha = clamp(a, 0, 1);
+    g.drawImage(glowSprite, x - r, y - r, r * 2, r * 2);
+    g.globalAlpha = 1;
   };
   for (const l of lanterns) {
     if (l.lit) glow(l.x + 14, l.y - 38, 118, 0.34 + 0.05 * Math.sin(t * 5 + l.seed));
   }
-  for (const s of stalls) glow(s.x, s.y - 24, 96, 0.20);
-  glow(1600, 1280, 330, 0.16);            // plaza heart
+  for (const s of stalls) glow(s.x, s.y - 24, 96, 0.13);
+  glow(1600, 1280, 330, 0.09);            // plaza heart
   glow(player.x, player.y - 16, 120, 0.20); // the player's own lantern light
   // Lighthouse rotating beam.
   if (inView(1040, 1900, 900)) {

@@ -45,15 +45,21 @@ then open <http://localhost:8080>. Press **Enter** or click to begin.
 - Four chained quests: light five dark lanterns, deliver Mira's parcel to
   Pip at the station, gather eight fireflies, then ride four bicycle
   checkpoints against the clock. Free roam afterwards.
-- Ten named neighbours wandering their districts, each with a line of
-  dialog (E) and a name label when you are near.
+- Ten named neighbours wandering their districts, each with three
+  rotating lines of dialog (E) and a name plate when you are near, plus
+  a dozen umbrella-carrying villagers crowding the market, harbour and
+  station. Everyone steers around stalls, houses and the fountain —
+  nobody walks through solid things.
 - A bicycle you can park anywhere (it stays where you leave it and is
   marked on the minimap), a train that passes the station, sailboats, a
   rotating lighthouse beam, animated waterfall and fountain.
-- Dusk sliding into night, lantern glows, market string lights, fireflies,
+- Dusk sliding into night, lantern glows, a paper-lantern festival canopy
+  over the market plaza, wet-stone sheen and road puddles, fireflies,
   and toggleable rain.
-- Quest guidance everywhere: a gold diamond over the target in the world,
-  a pulsing ring on the minimap, and an edge arrow when it is off-screen.
+- Quest guidance everywhere: progress pips and distance-to-target in the
+  quest panel, a gold diamond over the target in the world, a pulsing
+  ring on the minimap, and an edge arrow when it is off-screen. The big
+  map draws the terrace rings, pine forest, mountain rim and a compass.
 
 ## Architecture
 
